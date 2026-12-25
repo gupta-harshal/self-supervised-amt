@@ -1,0 +1,46 @@
+# Default (paper-scale design) configuration.
+# Smoke/synthetic runs override model size and epochs in configs/smoke.yaml;
+# every run saves its fully-resolved config next to its metrics.
+seed: 42
+data:
+  source: maestro            # maestro | synthetic
+  maestro_root: data/maestro-v3.0.0
+  clip_seconds: 4.0
+  label_fraction: 1.0
+features:
+  sample_rate: 16000
+  n_fft: 1024
+  hop_length: 320            # 20 ms hop -> 50 frames/second
+  n_mels: 128
+  f_min: 30.0
+  f_max: 8000.0
+tokenisation:
+  pitch_min: 21              # A0, lowest piano key
+  pitch_max: 108             # C8, highest piano key
+  time_bin_seconds: 0.02     # 20 ms bins; max quantisation error 10 ms (< 50 ms tolerance)
+  clip_seconds: 4.0
+  velocity_bins: 16
+  max_tokens: 512
+model:
+  d_model: 256
+  n_encoder_layers: 4
+  n_decoder_layers: 4
+  n_heads: 8
+  dim_feedforward: 1024
+  dropout: 0.1
+ssl:
+  mask_ratio: 0.30
+  mask_span_frames: 5        # contiguous spans of 5 frames = 100 ms
+  epochs: 20
+  batch_size: 8
+  lr: 0.0003
+train:
+  epochs: 30
+  batch_size: 8
+  lr: 0.0003
+  weight_decay: 0.01
+  early_stopping_patience: 6
+  label_smoothing: 0.0
+eval:
+  onset_tolerance: 0.05
+  frame_hop_seconds: 0.02

@@ -1,0 +1,12 @@
+# CPU-only PyTorch: install from the CPU wheel index first, e.g.
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# then `pip install -r requirements.txt` for the rest.
+numpy>=1.26,<3
+scipy>=1.11
+PyYAML>=6
+torch>=2.2
+pretty_midi>=0.2.10
+mir_eval>=0.7
+soundfile>=0.12
+pytest>=8
+reportlab>=4

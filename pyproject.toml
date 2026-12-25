@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "self-supervised-amt"
+version = "0.1.0"
+description = "Self-supervised sequence-to-sequence audio transformers for automatic polyphonic music transcription"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26,<3",
+  "scipy>=1.11",
+  "PyYAML>=6",
+  "torch>=2.2",
+  "pretty_midi>=0.2.10",
+  "mir_eval>=0.7",
+  "soundfile>=0.12",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+report = ["reportlab>=4"]
+
+# The importable package is `amt`, rooted at src/ (src/__init__.py is
+# amt/__init__.py). Install with `pip install -e .` so `import amt...`
+# works identically in tests, scripts and notebooks.
+[tool.setuptools]
+package-dir = { amt = "src" }
+packages = ["amt", "amt.data", "amt.features", "amt.tokenisation", "amt.models", "amt.train", "amt.eval"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
