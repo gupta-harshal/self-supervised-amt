@@ -13,3 +13,5 @@ runs/
 *.pt
 *.pth
 .DS_Store
+*.egg-info/
+results/*/checkpoints/
