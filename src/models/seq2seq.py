@@ -64,7 +64,13 @@ class Seq2SeqAMT(nn.Module):
             d_model, n_heads, dim_feedforward, dropout, batch_first=True, norm_first=True
         )
         self.decoder = nn.TransformerDecoder(decoder_layer, n_decoder_layers)
+        self.decoder_norm = nn.LayerNorm(d_model)
         self.output_head = nn.Linear(d_model, vocab_size)
+        # Small embedding init keeps initial logits (and loss ~ ln(vocab))
+        # sane; default N(0,1) embeddings scaled by sqrt(d_model) explode.
+        nn.init.normal_(self.token_embedding.weight, std=0.02)
+        with torch.no_grad():
+            self.token_embedding.weight[0].zero_()  # PAD row
 
     # -- encoder (shared by SSL pretraining and fine-tuning) -------------
     def encode(
@@ -102,7 +108,7 @@ class Seq2SeqAMT(nn.Module):
             tgt_key_padding_mask=(tokens == 0),
             memory_key_padding_mask=feature_mask,
         )
-        return self.output_head(out)
+        return self.output_head(self.decoder_norm(out))
 
     def forward(self, features, tokens, feature_mask=None) -> torch.Tensor:
         memory = self.encode(features, feature_mask)

@@ -122,7 +122,7 @@ def main() -> None:
     torch.set_num_threads(4)
     data_source = "synthetic (pipeline validation only — NOT MAESTRO)"
     feature_cfg = FeatureConfig(**cfg["features"])
-    tokeniser = NoteTokeniser(**cfg["tokenisation"])
+    tokeniser = NoteTokeniser(**{k: v for k, v in cfg["tokenisation"].items() if k != "max_tokens"})
     clip_seconds = cfg["data"]["clip_seconds"]
 
     syn = cfg["data"]["synthetic"]

@@ -41,7 +41,7 @@ def main() -> None:
     cfg = load_config(ROOT / "results" / args.run_id / "config.yaml")
     set_seed(cfg["seed"])
     feature_cfg = FeatureConfig(**cfg["features"])
-    tokeniser = NoteTokeniser(**cfg["tokenisation"])
+    tokeniser = NoteTokeniser(**{k: v for k, v in cfg["tokenisation"].items() if k != "max_tokens"})
     syn = cfg["data"]["synthetic"]
     clips = synthetic_clips(syn["train_performances"], syn["val_performances"],
                             syn["test_performances"], seed=cfg["seed"],
