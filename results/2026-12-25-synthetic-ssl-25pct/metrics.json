@@ -1,0 +1,52 @@
+{
+  "arm": "ssl-25pct",
+  "ssl_initialised": true,
+  "label_fraction": 0.25,
+  "labelled_train_clips": 12,
+  "best_epoch": 23,
+  "best_val_loss": 3.4241771697998047,
+  "epochs_run": 25,
+  "validation": {
+    "note_precision": 0.14915067275860563,
+    "note_recall": 0.17116326261051565,
+    "note_f1": 0.15652319994930847,
+    "note_with_offset_precision": 0.07142124515312921,
+    "note_with_offset_recall": 0.08480524040088272,
+    "note_with_offset_f1": 0.07608881658366383,
+    "frame_f1": 0.2461447344580634,
+    "n_clips": 12,
+    "n_reference_notes": 275,
+    "n_estimated_notes": 282,
+    "averaging": "macro over clips"
+  },
+  "test": {
+    "note_precision": 0.14625424675090545,
+    "note_recall": 0.1428705439972387,
+    "note_f1": 0.14355866285143806,
+    "note_with_offset_precision": 0.07131733416445898,
+    "note_with_offset_recall": 0.07204553666685505,
+    "note_with_offset_f1": 0.07137970040646992,
+    "frame_f1": 0.22745203599424724,
+    "n_clips": 12,
+    "n_reference_notes": 316,
+    "n_estimated_notes": 289,
+    "averaging": "macro over clips"
+  },
+  "seconds": 57.8,
+  "parameters": 1073275,
+  "run_id": "2026-12-25-synthetic-ssl-25pct",
+  "data_source": "synthetic (pipeline validation only \u2014 NOT MAESTRO)",
+  "config_hash": "5f8bd4cd344f2a2dae7e6e439d5091983a17990c1b8641ac08884cfbd64c4e1f",
+  "environment": {
+    "python": "3.12.3",
+    "platform": "Linux-7.0.0-58-generic-x86_64-with-glibc2.39",
+    "numpy": "2.5.5",
+    "torch": "2.16.0+cpu",
+    "scipy": "1.18.1",
+    "pretty_midi": "0.2.11.post0",
+    "mir_eval": "0.8.2",
+    "soundfile": "0.14.0",
+    "torch_threads": 4,
+    "device": "cpu"
+  }
+}

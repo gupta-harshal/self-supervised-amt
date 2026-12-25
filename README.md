@@ -49,28 +49,62 @@ Baselines for comparison: Onsets and Frames (Hawthorne et al., 2018) and an MT3-
 ## Repository structure
 
 ```
-docs/          Literature survey and methodology / design documents
+configs/       default.yaml (paper-scale design) and smoke.yaml (CPU runs)
+docs/          Literature survey, methodology, experiment log, viva notes
 notebooks/     Feature exploration notebooks (DSP groundwork)
-src/
-  features/    Feature extraction: CQT, log-mel, amplitude envelope   [in development]
-  data/        MAESTRO loading, tokenisation of note events
+scripts/       run_experiment.py (full suite), evaluate.py (regenerate metrics)
+src/           importable package `amt` (pip install -e .)
+  data/        MAESTRO loader, clip cutting, synthetic generator, dataset/collate
+  features/    Log-mel + amplitude envelope (CQT = January ablation stub)
+  tokenisation/ Pitch/onset/duration/velocity note tokens
   models/      Transformer encoder-decoder
-  train/       Self-supervised pretraining, then fine-tuning
-  eval/        mir_eval based note-level evaluation
+  train/       SSL masked-span pretraining, supervised loops, checkpoints
+  eval/        mir_eval note/frame metrics, MIDI export
+tests/         pytest suite (features, tokenisation, data, model, SSL, metrics)
+results/       Per-run config/metrics/history/manifests (see results/README.md)
 references.bib BibTeX for all cited work
 ```
 
-## Status
+## Status (25 December 2026)
+
+Implemented and tested end-to-end:
 
 - Literature survey: complete (15 core works, see `docs/literature-survey.md`)
-- Musical feature groundwork (DSP): in progress — amplitude envelope, spectrogram, mel, MFCC, chroma, CQT
-- Architecture and pipeline design: finalised (see `docs/methodology.md`)
-- Dataset and evaluation protocol: fixed
-- Implementation phases: data/feature pipeline and baseline reproduction -> SSL pretraining -> fine-tuning and ablations -> evaluation and demo (audio in, MIDI out)
+- Data pipeline: MAESTRO v3 metadata/official-split loader, audio/MIDI pairing,
+  deterministic clip cutting; plus a clearly-labelled synthetic polyphonic
+  generator used for pipeline validation while MAESTRO audio is unavailable
+  in the dev environment (~120 GB, no official small subset)
+- Features: log-mel (16 kHz, 128 bins, 20 ms hop) + amplitude-envelope channel
+- Tokenisation: pitch/onset/duration/velocity groups, 20 ms time bins
+- Model: transformer encoder-decoder (default 4+4 layers, d_model 256)
+- SSL: masked-span (30%, 100 ms spans) feature prediction, encoder transfer
+- Training: supervised loop, 100%/25%/10% label fractions, validation-based
+  checkpoint selection; evaluation with mir_eval (50 ms onset tolerance)
+- Honest synthetic runs committed under `results/` — pipeline validation
+  only, **not MAESTRO results**. No MAESTRO metric is claimed yet.
+- Next: MAESTRO-scale training, CQT ablation, error analysis, real-audio demo
+  (see `docs/experiment-log.md` and `docs/viva-notes.md`)
+
+## Reproduce
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+pip install -e . --no-deps
+python -m pytest tests/ -q
+python scripts/run_experiment.py            # synthetic suite, writes results/
+python scripts/evaluate.py --run-id 2026-12-25-synthetic-baseline-100pct
+```
+
+Checkpoint binaries stay in local `checkpoints/` (gitignored); committed
+`checkpoint-manifest.json` files record SHA-256/size/epoch/config hash.
 
 ## Tech stack
 
-Python, PyTorch, librosa, mir_eval
+Python, PyTorch (CPU), pretty_midi, mir_eval, soundfile, SciPy/NumPy.
+Log-mel is implemented directly on torch STFT + an explicit mel
+filterbank (no librosa dependency) for determinism and inspectability.
 
 ## References
 
