@@ -13,8 +13,7 @@ run is regenerable from its config.
 deterministic synthetic polyphonic dataset in `src/data/synthetic.py`
 for pipeline validation. They are **not MAESTRO results** and must not
 be quoted as such. MAESTRO audio (~120 GB, no official small subset)
-was unavailable in the development environment; see
-`docs/experiment-log.md` for the scale-up plan.
+was unavailable in the development environment.
 
 | Run | What it proves |
 |---|---|

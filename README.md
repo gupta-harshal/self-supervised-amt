@@ -50,7 +50,6 @@ Baselines for comparison: Onsets and Frames (Hawthorne et al., 2018) and an MT3-
 
 ```
 configs/       default.yaml (paper-scale design) and smoke.yaml (CPU runs)
-docs/          Literature survey, methodology, experiment log, viva notes
 notebooks/     Feature exploration notebooks (DSP groundwork)
 scripts/       run_experiment.py (full suite), evaluate.py (regenerate metrics)
 src/           importable package `amt` (pip install -e .)
@@ -69,7 +68,7 @@ references.bib BibTeX for all cited work
 
 Implemented and tested end-to-end:
 
-- Literature survey: complete (15 core works, see `docs/literature-survey.md`)
+- Literature survey: complete (15 core works, see `papers/`)
 - Data pipeline: MAESTRO v3 metadata/official-split loader, audio/MIDI pairing,
   deterministic clip cutting; plus a clearly-labelled synthetic polyphonic
   generator used for pipeline validation while MAESTRO audio is unavailable
@@ -83,7 +82,6 @@ Implemented and tested end-to-end:
 - Honest synthetic runs committed under `results/` — pipeline validation
   only, **not MAESTRO results**. No MAESTRO metric is claimed yet.
 - Next: MAESTRO-scale training, CQT ablation, error analysis, real-audio demo
-  (see `docs/experiment-log.md` and `docs/viva-notes.md`)
 
 ## Reproduce
 
@@ -108,7 +106,7 @@ filterbank (no librosa dependency) for determinism and inspectability.
 
 ## References
 
-Full survey in [docs/literature-survey.md](docs/literature-survey.md); BibTeX in [references.bib](references.bib).
+Papers in [papers/](papers/); BibTeX in [references.bib](references.bib).
 
 ## Author
 

@@ -1,6 +1,6 @@
 """Note-event tokenisation for the seq2seq decoder.
 
-Design (defensible choices, contrasted with MT3 in docs/viva-notes.md):
+Design (defensible choices, contrasted with MT3):
 each note is a fixed 4-token group ``[pitch, onset, duration, velocity]``,
 notes sorted deterministically by (onset, pitch). MT3 instead uses a
 stateful time/on-off/pitch stream with 10 ms absolute-time tokens and no

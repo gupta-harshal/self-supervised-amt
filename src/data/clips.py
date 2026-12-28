@@ -5,8 +5,8 @@ which its *onset* falls. Its offset is clipped to the clip end, so a
 note ringing over the boundary is represented with a truncated duration
 rather than duplicated into the next clip (duplication would create a
 false onset). Notes already sounding at the clip start are not included
-(no tie-section, unlike MT3) — a known limitation, listed in
-docs/viva-notes.md; with 4 s clips it affects only clip-initial frames.
+(no tie-section, unlike MT3) — a known limitation; with 4 s clips it
+affects only clip-initial frames.
 """
 from __future__ import annotations
 

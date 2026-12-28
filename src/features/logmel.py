@@ -118,7 +118,7 @@ def cqt_features(*args, **kwargs):  # pragma: no cover - explicit stub
     corrupt the CQT-vs-log-mel comparison.
     """
     raise NotImplementedError(
-        "CQT features are planned as the January ablation (see docs/methodology.md); "
+        "CQT features are planned as the January ablation; "
         "use log-mel (extract_features) for now."
     )
 

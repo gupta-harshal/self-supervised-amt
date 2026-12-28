@@ -1,6 +1,6 @@
 # Literature Survey Papers
 
-The fifteen core works from the literature survey ([docs/literature-survey.md](../docs/literature-survey.md)), in survey order. PDFs are the open-access versions (arXiv preprints / author postprint) where available.
+The fifteen core works from the literature survey, in survey order. PDFs are the open-access versions (arXiv preprints / author postprint) where available.
 
 | # | Paper | Source |
 |---|-------|--------|
