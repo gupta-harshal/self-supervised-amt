@@ -5,6 +5,7 @@ seed: 42
 data:
   source: maestro            # maestro | synthetic
   maestro_root: data/maestro-v3.0.0
+  performances_per_split: 1  # bounded local pilot; dataset is held in RAM
   clip_seconds: 4.0
   label_fraction: 1.0
 features:

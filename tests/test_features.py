@@ -51,6 +51,11 @@ def test_normaliser_uses_fitted_stats_only(cfg):
     assert torch.allclose(restored(feats[0]), norm(feats[0]), atol=1e-5)
 
 
-def test_cqt_stub_raises_clearly():
-    with pytest.raises(NotImplementedError, match="January ablation"):
-        cqt_features(np.zeros(16000))
+def test_cqt_frequency_and_envelope():
+    cfg = FeatureConfig(kind="cqt", f_min=55, f_max=3520, n_mels=72)
+    wave = np.sin(2 * np.pi * 440 * np.arange(16000) / 16000)
+    features = extract_features(wave, cfg)
+    assert features.shape == (51, 73)
+    assert features[25, :-1].argmax().item() == 36
+    assert torch.allclose(features[:, -1], extract_features(wave)[:, -1])
+    assert torch.isfinite(cqt_features(np.zeros(16000))).all()

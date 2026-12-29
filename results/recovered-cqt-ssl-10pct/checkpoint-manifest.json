@@ -1,0 +1,80 @@
+{
+  "run_id": "recovered-cqt-ssl-10pct",
+  "data_source": "synthetic",
+  "checkpoint_file": "recovered-cqt-ssl-10pct.pt",
+  "checkpoint_bytes": 12967237,
+  "checkpoint_sha256": "231bbf868291dd071f12eba585fe67af3eb2b4f90ec50b5f64092658f0c2b568",
+  "epoch": 24,
+  "val_metric": 2.3320682843526206,
+  "config_hash": "5a5191ea6239cebd523076da47da5e8618ef23a7101a3e324200927c97ca0147",
+  "config": {
+    "seed": 42,
+    "data": {
+      "source": "synthetic",
+      "clip_seconds": 4.0,
+      "label_fraction": 1.0,
+      "synthetic": {
+        "train_performances": 48,
+        "val_performances": 12,
+        "test_performances": 12
+      }
+    },
+    "features": {
+      "sample_rate": 16000,
+      "n_fft": 1024,
+      "hop_length": 320,
+      "n_mels": 128,
+      "f_min": 30.0,
+      "f_max": 8000.0,
+      "kind": "cqt"
+    },
+    "tokenisation": {
+      "pitch_min": 21,
+      "pitch_max": 108,
+      "time_bin_seconds": 0.02,
+      "clip_seconds": 4.0,
+      "velocity_bins": 16,
+      "max_tokens": 256
+    },
+    "model": {
+      "d_model": 128,
+      "n_encoder_layers": 2,
+      "n_decoder_layers": 2,
+      "n_heads": 4,
+      "dim_feedforward": 512,
+      "dropout": 0.1
+    },
+    "ssl": {
+      "mask_ratio": 0.3,
+      "mask_span_frames": 5,
+      "epochs": 12,
+      "batch_size": 8,
+      "lr": 0.001
+    },
+    "train": {
+      "epochs": 25,
+      "batch_size": 8,
+      "lr": 0.001,
+      "weight_decay": 0.01,
+      "early_stopping_patience": 8,
+      "label_smoothing": 0.0
+    },
+    "eval": {
+      "onset_tolerance": 0.05,
+      "frame_hop_seconds": 0.02
+    }
+  },
+  "environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "numpy": "2.4.6",
+    "torch": "2.16.0+cpu",
+    "scipy": "1.17.1",
+    "pretty_midi": "0.2.11.post0",
+    "mir_eval": "0.8.2",
+    "soundfile": "0.14.0",
+    "torch_threads": 4,
+    "device": "cpu"
+  },
+  "note": "Checkpoint binary is stored locally (gitignored); this manifest identifies and verifies it. Regenerate via the run's config."
+}

@@ -1,13 +1,4 @@
-"""Fixed-length clip cutting with deterministic IDs.
-
-Boundary rule (documented for the viva): a note belongs to the clip in
-which its *onset* falls. Its offset is clipped to the clip end, so a
-note ringing over the boundary is represented with a truncated duration
-rather than duplicated into the next clip (duplication would create a
-false onset). Notes already sounding at the clip start are not included
-(no tie-section, unlike MT3) — a known limitation; with 4 s clips it
-affects only clip-initial frames.
-"""
+"""Shared audio clip representation and deterministic clip cutting."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -17,13 +8,13 @@ import numpy as np
 from amt.tokenisation import NoteEvent
 
 
-@dataclass
-class Clip:
+@dataclass(frozen=True)
+class AudioClip:
     clip_id: str
     performance_id: str
     split: str
     waveform: np.ndarray
-    notes: list[NoteEvent]  # times relative to clip start
+    notes: list[NoteEvent]
 
 
 def make_clips(
@@ -31,31 +22,34 @@ def make_clips(
     split: str,
     waveform: np.ndarray,
     notes: list[NoteEvent],
-    sample_rate: int = 16000,
     clip_seconds: float = 4.0,
-    hop_seconds: float | None = None,
-) -> list[Clip]:
-    """Cut one performance into clips. Deterministic IDs: ``<perf>#<index>``."""
-    hop = hop_seconds if hop_seconds is not None else clip_seconds
-    clip_samples = int(round(clip_seconds * sample_rate))
-    duration = len(waveform) / sample_rate
-    clips: list[Clip] = []
-    start, index = 0.0, 0
-    while start + clip_seconds <= duration + 1e-9:
+    sample_rate: int = 16000,
+) -> list[AudioClip]:
+    """Cut a performance into fixed windows, retaining notes by onset.
+
+    Notes that cross a boundary are clipped to the window. A note is included
+    in the window where its onset occurs, which prevents duplicates and keeps
+    the split deterministic.
+    """
+    wave = np.asarray(waveform, dtype=np.float32).reshape(-1)
+    if clip_seconds <= 0 or sample_rate <= 0:
+        raise ValueError("clip_seconds and sample_rate must be positive")
+    samples = int(round(clip_seconds * sample_rate))
+    duration = len(wave) / sample_rate
+    n_clips = max(1, int(np.ceil(duration / clip_seconds)))
+    result: list[AudioClip] = []
+    for index in range(n_clips):
+        start = index * clip_seconds
         end = start + clip_seconds
-        clip_notes = [
-            NoteEvent(n.pitch, n.onset - start, min(n.offset, end) - start, n.velocity)
-            for n in notes
-            if start <= n.onset < end and min(n.offset, end) - n.onset >= 0.02
-        ]
-        s0 = int(round(start * sample_rate))
-        clips.append(Clip(
-            clip_id=f"{performance_id}#{index:04d}",
-            performance_id=performance_id,
-            split=split,
-            waveform=waveform[s0 : s0 + clip_samples].copy(),
-            notes=clip_notes,
-        ))
-        start += hop
-        index += 1
-    return clips
+        segment = np.zeros(samples, dtype=np.float32)
+        raw = wave[index * samples : (index + 1) * samples]
+        segment[: len(raw)] = raw
+        local_notes: list[NoteEvent] = []
+        for note in notes:
+            if start <= note.onset < end:
+                onset = note.onset - start
+                offset = min(note.offset, end) - start
+                if offset - onset >= 0.02:
+                    local_notes.append(NoteEvent(note.pitch, onset, offset, note.velocity))
+        result.append(AudioClip(f"{performance_id}#{index:04d}", performance_id, split, segment, local_notes))
+    return result

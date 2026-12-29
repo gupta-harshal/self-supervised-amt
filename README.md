@@ -2,7 +2,7 @@
 
 **Teaching machines to listen to music and write it down.**
 
-Self-supervised sequence-to-sequence audio transformers for automatic polyphonic music transcription, where mathematics meets art: signal processing and deep learning decode raw sound into structured notes. The model is pretrained on unlabelled audio, fine-tuned on MAESTRO, and evaluated with note-level F1.
+This project tests whether masked audio pretraining improves polyphonic piano transcription. Local experiments use synthetic chords. The MAESTRO loader accepts paired recordings and MIDI, but no real-performance benchmark is claimed.
 
 ## Overview
 
@@ -54,7 +54,7 @@ notebooks/     Feature exploration notebooks (DSP groundwork)
 scripts/       run_experiment.py (full suite), evaluate.py (regenerate metrics)
 src/           importable package `amt` (pip install -e .)
   data/        MAESTRO loader, clip cutting, synthetic generator, dataset/collate
-  features/    Log-mel + amplitude envelope (CQT = January ablation stub)
+  features/    Log-mel or constant-Q spectrum plus a log-RMS envelope
   tokenisation/ Pitch/onset/duration/velocity note tokens
   models/      Transformer encoder-decoder
   train/       SSL masked-span pretraining, supervised loops, checkpoints
@@ -64,7 +64,7 @@ results/       Per-run config/metrics/history/manifests (see results/README.md)
 references.bib BibTeX for all cited work
 ```
 
-## Status (25 December 2026)
+## Implementation
 
 Implemented and tested end-to-end:
 
@@ -81,19 +81,63 @@ Implemented and tested end-to-end:
   checkpoint selection; evaluation with mir_eval (50 ms onset tolerance)
 - Honest synthetic runs committed under `results/` — pipeline validation
   only, **not MAESTRO results**. No MAESTRO metric is claimed yet.
-- Next: MAESTRO-scale training, CQT ablation, error analysis, real-audio demo
+- Constant-Q ablation, checkpoint-based WAV-to-MIDI inference and matched comparisons
+
+## Synthetic results (29 December 2026)
+
+Held-out note F1, macro-averaged over 12 four-second clips (252 notes).
+Seed 42; 48 training and 12 validation clips. Each pair uses the same
+labelled performances and selects checkpoints by validation loss.
+
+| Features | Labels | From scratch | Pretrained |
+|---|---:|---:|---:|
+| Log-mel | 100% | 0.099 | 0.079 |
+| Log-mel | 25% | 0.086 | **0.095** |
+| Log-mel | 10% | 0.093 | 0.083 |
+| CQT | 100% | **0.127** | 0.091 |
+| CQT | 25% | 0.112 | 0.075 |
+| CQT | 10% | 0.083 | 0.080 |
+
+Pretraining improved only the 25% log-mel comparison. The best observed
+score was 0.127 without pretraining. The full-label log-mel baseline
+predicted 252 notes, matching the reference count, but achieved only 9.9%
+note recall. The regular chord rhythm makes note counts easy to
+learn without learning which pitches sound. One seed and a small synthetic
+test set cannot establish an advantage on real performances.
+
+[Log-mel metrics](results/recovered-mel-summary.json) ·
+[CQT metrics](results/recovered-cqt-summary.json)
 
 ## Reproduce
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv
+# PowerShell: .\.venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 pip install -e . --no-deps
 python -m pytest tests/ -q
-python scripts/run_experiment.py            # synthetic suite, writes results/
-python scripts/evaluate.py --run-id 2026-12-25-synthetic-baseline-100pct
+python -m scripts.run_experiment --prefix my-mel
+python -m scripts.run_experiment --features cqt --prefix my-cqt --skip-overfit
+python -m scripts.compare results/my-mel-summary.json results/my-cqt-summary.json
+python -m scripts.evaluate --run-id my-mel-baseline-100pct
+python -m scripts.transcribe checkpoints/my-mel-baseline-100pct.pt input.wav output.mid
 ```
+
+Run from the repository root with Python 3.11. Use a fresh prefix to preserve
+prior experiments. The transcription command reads a local recording, mixes
+to mono, resamples to 16 kHz and joins predictions from four-second windows.
+Notes stop at window boundaries. Synthetic checkpoints are demonstrations,
+not accurate piano transcribers. Older checkpoints lack training statistics.
+
+For a local MAESTRO pilot, place the CSV and its year folders under
+`data/maestro-v3.0.0/`, then run
+`python -m scripts.run_experiment --config configs/default.yaml --prefix pilot`.
+The pilot loads one performance per official split into RAM. With only one
+training performance all fractions select that performance. Increase
+`performances_per_split` only as memory permits; use at least ten per split
+for distinct 10%, 25% and 100% subsets. Missing pairs raise an error.
 
 Checkpoint binaries stay in local `checkpoints/` (gitignored); committed
 `checkpoint-manifest.json` files record SHA-256/size/epoch/config hash.

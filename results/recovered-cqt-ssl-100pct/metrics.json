@@ -1,0 +1,52 @@
+{
+  "arm": "ssl-100pct",
+  "ssl_initialised": true,
+  "label_fraction": 1.0,
+  "labelled_train_clips": 48,
+  "best_epoch": 8,
+  "best_val_loss": 1.4618460734685261,
+  "epochs_run": 17,
+  "validation": {
+    "note_precision": 0.11111111111111112,
+    "note_recall": 0.11111111111111112,
+    "note_f1": 0.11111111111111112,
+    "note_with_offset_precision": 0.11111111111111112,
+    "note_with_offset_recall": 0.11111111111111112,
+    "note_with_offset_f1": 0.11111111111111112,
+    "frame_f1": 0.11952976064933646,
+    "n_clips": 12,
+    "n_reference_notes": 252,
+    "n_estimated_notes": 252,
+    "averaging": "macro over clips"
+  },
+  "test": {
+    "note_precision": 0.09126984126984128,
+    "note_recall": 0.09126984126984128,
+    "note_f1": 0.09126984126984128,
+    "note_with_offset_precision": 0.09126984126984128,
+    "note_with_offset_recall": 0.09126984126984128,
+    "note_with_offset_f1": 0.09126984126984128,
+    "frame_f1": 0.09953223436098592,
+    "n_clips": 12,
+    "n_reference_notes": 252,
+    "n_estimated_notes": 252,
+    "averaging": "macro over clips"
+  },
+  "seconds": 36.6,
+  "parameters": 1073275,
+  "run_id": "recovered-cqt-ssl-100pct",
+  "data_source": "synthetic",
+  "config_hash": "5a5191ea6239cebd523076da47da5e8618ef23a7101a3e324200927c97ca0147",
+  "environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "numpy": "2.4.6",
+    "torch": "2.16.0+cpu",
+    "scipy": "1.17.1",
+    "pretty_midi": "0.2.11.post0",
+    "mir_eval": "0.8.2",
+    "soundfile": "0.14.0",
+    "torch_threads": 4,
+    "device": "cpu"
+  }
+}

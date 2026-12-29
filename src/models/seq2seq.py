@@ -55,7 +55,7 @@ class Seq2SeqAMT(nn.Module):
         encoder_layer = nn.TransformerEncoderLayer(
             d_model, n_heads, dim_feedforward, dropout, batch_first=True, norm_first=True
         )
-        self.encoder = nn.TransformerEncoder(encoder_layer, n_encoder_layers)
+        self.encoder = nn.TransformerEncoder(encoder_layer, n_encoder_layers, enable_nested_tensor=False)
         self.encoder_norm = nn.LayerNorm(d_model)
 
         self.token_embedding = nn.Embedding(vocab_size, d_model, padding_idx=0)
@@ -100,7 +100,7 @@ class Seq2SeqAMT(nn.Module):
         """Teacher-forced decoding; returns logits (B,L,vocab)."""
         length = tokens.shape[1]
         causal = torch.triu(
-            torch.full((length, length), float("-inf"), device=tokens.device), diagonal=1
+            torch.ones((length, length), dtype=torch.bool, device=tokens.device), diagonal=1
         )
         x = self.decoder_pos(self.token_embedding(tokens) * math.sqrt(self.d_model))
         out = self.decoder(

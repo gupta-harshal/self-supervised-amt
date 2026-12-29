@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360">
+<rect width="100%" height="100%" fill="white"/>
+<text x="50" y="24" font-family="sans-serif" font-size="15">recovered-cqt-baseline-25pct</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2" points="50.0,62.4 72.5,100.2 95.0,115.2 117.5,128.1 140.0,141.0 162.5,155.1 185.0,169.3 207.5,184.2 230.0,196.4 252.5,207.3 275.0,216.1 297.5,224.0 320.0,231.0 342.5,236.4 365.0,241.3 387.5,245.0 410.0,248.8 432.5,251.2 455.0,253.6 477.5,255.3 500.0,257.5 522.5,259.2 545.0,261.2 567.5,262.7 590.0,264.6"/>
+<text x="480" y="56" font-family="sans-serif" font-size="12" fill="#2563eb">train_loss</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="50.0,97.5 72.5,112.8 95.0,125.3 117.5,137.6 140.0,150.5 162.5,163.2 185.0,177.0 207.5,188.4 230.0,198.0 252.5,206.9 275.0,214.0 297.5,221.0 320.0,225.5 342.5,230.5 365.0,233.7 387.5,236.3 410.0,238.3 432.5,239.5 455.0,239.9 477.5,240.2 500.0,240.0 522.5,239.6 545.0,238.2 567.5,236.8 590.0,235.7"/>
+<text x="480" y="92" font-family="sans-serif" font-size="12" fill="#dc2626">val_loss</text>
+<text x="50" y="348" font-family="sans-serif" font-size="11">epoch</text>
+</svg>

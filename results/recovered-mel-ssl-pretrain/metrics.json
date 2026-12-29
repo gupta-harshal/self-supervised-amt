@@ -1,0 +1,23 @@
+{
+  "initial_ssl_mse": 1.1183597246805828,
+  "final_ssl_mse": 0.5493898292382559,
+  "epochs": 12,
+  "unlabelled_clips": 48,
+  "seconds": 16.7,
+  "parameters": 1073275,
+  "run_id": "recovered-mel-ssl-pretrain",
+  "data_source": "synthetic",
+  "config_hash": "5f8bd4cd344f2a2dae7e6e439d5091983a17990c1b8641ac08884cfbd64c4e1f",
+  "environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "numpy": "2.4.6",
+    "torch": "2.16.0+cpu",
+    "scipy": "1.17.1",
+    "pretty_midi": "0.2.11.post0",
+    "mir_eval": "0.8.2",
+    "soundfile": "0.14.0",
+    "torch_threads": 4,
+    "device": "cpu"
+  }
+}

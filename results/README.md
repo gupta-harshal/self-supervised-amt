@@ -1,5 +1,10 @@
 # Results Index
 
+The `recovered-mel` and `recovered-cqt` runs use the revised synthetic
+generator with separate performance indices across splits. December 25
+results below are historical and use a different generator. Do not combine
+them with the new scores. See the [project overview](../README.md).
+
 Every run directory contains `config.yaml` (fully resolved),
 `metrics.json`, `history.csv`, `loss-curve.svg` and
 `checkpoint-manifest.json`. Checkpoint binaries (`.pt`) and demo MIDI

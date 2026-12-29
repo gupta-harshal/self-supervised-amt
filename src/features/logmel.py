@@ -34,6 +34,7 @@ class FeatureConfig:
     n_mels: int = 128
     f_min: float = 30.0
     f_max: float = 8000.0
+    kind: str = "logmel"
 
     @property
     def frames_per_second(self) -> float:
@@ -78,6 +79,10 @@ _FILTERBANK_CACHE: dict[FeatureConfig, torch.Tensor] = {}
 def extract_features(waveform: np.ndarray | torch.Tensor, cfg: FeatureConfig | None = None) -> torch.Tensor:
     """Waveform (1-D, cfg.sample_rate) -> features (n_frames, n_mels + 1)."""
     cfg = cfg or FeatureConfig()
+    if cfg.kind == "cqt":
+        return cqt_features(waveform, cfg)
+    if cfg.kind != "logmel":
+        raise ValueError("Expected logmel or cqt")
     if isinstance(waveform, np.ndarray):
         wave = torch.tensor(waveform, dtype=torch.float32)
     else:
@@ -92,12 +97,17 @@ def extract_features(waveform: np.ndarray | torch.Tensor, cfg: FeatureConfig | N
     spectrum = torch.stft(
         wave, n_fft=cfg.n_fft, hop_length=cfg.hop_length,
         window=window, center=True, return_complex=True,
+        pad_mode="reflect" if wave.numel() > cfg.n_fft // 2 else "constant",
     )  # (n_freqs, n_frames)
     power = spectrum.abs() ** 2
     mel_power = fb @ power  # (n_mels, n_frames)
     log_mel = torch.log(mel_power + 1e-6).T  # (n_frames, n_mels)
 
-    # Envelope: RMS over each STFT window, same centres as the STFT frames.
+    return torch.cat([log_mel, log_rms(wave, cfg)], dim=1)
+
+
+def log_rms(wave, cfg):
+    """RMS over centred windows on the shared time grid."""
     if wave.numel() > cfg.n_fft // 2:
         padded = torch.nn.functional.pad(
             wave.unsqueeze(0), (cfg.n_fft // 2, cfg.n_fft // 2), mode="reflect"
@@ -105,22 +115,28 @@ def extract_features(waveform: np.ndarray | torch.Tensor, cfg: FeatureConfig | N
     else:
         padded = torch.nn.functional.pad(wave, (cfg.n_fft // 2, cfg.n_fft // 2))
     frames = padded.unfold(0, cfg.n_fft, cfg.hop_length)  # (n_frames, n_fft)
-    # unfold may yield one frame fewer/more than stft depending on length; align.
-    n = min(frames.shape[0], log_mel.shape[0])
-    envelope = torch.log(torch.sqrt((frames[:n] ** 2).mean(dim=1) + 1e-12)).unsqueeze(1)
-    return torch.cat([log_mel[:n], envelope], dim=1)
+    return 0.5 * torch.log(frames.square().mean(dim=1, keepdim=True) + 1e-12)
 
 
-def cqt_features(*args, **kwargs):  # pragma: no cover - explicit stub
-    """CQT is the documented January feature ablation, not yet implemented.
-
-    Raising loudly is deliberate: a silent fallback to log-mel would
-    corrupt the CQT-vs-log-mel comparison.
-    """
-    raise NotImplementedError(
-        "CQT features are planned as the January ablation; "
-        "use log-mel (extract_features) for now."
-    )
+def cqt_features(waveform, cfg=None):
+    """Direct constant-Q analysis with one Hann kernel per log-frequency bin."""
+    cfg = cfg or FeatureConfig()
+    wave = torch.as_tensor(waveform, dtype=torch.float32)
+    if wave.ndim != 1 or not 0 < cfg.f_min < cfg.f_max <= cfg.sample_rate / 2:
+        raise ValueError("Expected mono input and valid CQT frequency limits")
+    ratio = (cfg.f_max / cfg.f_min) ** (1 / cfg.n_mels)
+    powers = []
+    for index in range(cfg.n_mels):
+        freq = cfg.f_min * ratio ** index
+        radius = max(1, round(cfg.sample_rate / (2 * freq * (ratio - 1))))
+        t = torch.arange(-radius, radius + 1) / cfg.sample_rate
+        window = torch.hann_window(len(t), periodic=False)
+        phase = 2 * torch.pi * freq * t
+        kernel = torch.stack([phase.cos(), phase.sin()]) * (window / window.sum())
+        # Odd kernel: one extra right sample includes the final centre at len(wave).
+        frames = torch.nn.functional.pad(wave, (radius, radius + 1)).unfold(0, len(t), cfg.hop_length)
+        powers.append((frames @ kernel.T).square().sum(dim=1))
+    return torch.cat([torch.log(torch.stack(powers, dim=1) + 1e-6), log_rms(wave, cfg)], dim=1)
 
 
 class FeatureNormaliser:

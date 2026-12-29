@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360">
+<rect width="100%" height="100%" fill="white"/>
+<text x="50" y="24" font-family="sans-serif" font-size="15">recovered-cqt-ssl-25pct</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2" points="50.0,62.4 72.5,101.0 95.0,116.1 117.5,129.7 140.0,143.4 162.5,158.4 185.0,172.9 207.5,187.3 230.0,199.0 252.5,209.9 275.0,218.7 297.5,226.5 320.0,233.1 342.5,238.2 365.0,242.8 387.5,246.3 410.0,249.3 432.5,251.6 455.0,253.7 477.5,255.3 500.0,257.1 522.5,258.7 545.0,260.3 567.5,261.5 590.0,263.1"/>
+<text x="480" y="56" font-family="sans-serif" font-size="12" fill="#2563eb">train_loss</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="50.0,98.4 72.5,113.7 95.0,126.5 117.5,139.4 140.0,153.1 162.5,166.4 185.0,180.4 207.5,192.2 230.0,201.9 252.5,210.8 275.0,218.0 297.5,224.9 320.0,229.8 342.5,233.9 365.0,236.7 387.5,239.3 410.0,240.7 432.5,241.5 455.0,242.1 477.5,242.6 500.0,242.1 522.5,240.8 545.0,240.6 567.5,239.6 590.0,237.6"/>
+<text x="480" y="92" font-family="sans-serif" font-size="12" fill="#dc2626">val_loss</text>
+<text x="50" y="348" font-family="sans-serif" font-size="11">epoch</text>
+</svg>

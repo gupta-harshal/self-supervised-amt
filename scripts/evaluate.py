@@ -2,10 +2,10 @@
 """Regenerate the metrics table from a named checkpoint + its saved config.
 
 Usage:
-    python scripts/evaluate.py --run-id 2026-12-25-synthetic-baseline-100pct
+    python -m scripts.evaluate --run-id recovered-mel-baseline-100pct
 
 Reads results/<run_id>/config.yaml and checkpoints/<run_id>.pt, rebuilds
-the (synthetic) test split deterministically from the config seed, and
+the selected split from the configured source, and
 prints mir_eval note P/R/F1. This is the reproducibility gate: the
 printed table must match results/<run_id>/metrics.json.
 """
@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from amt.config import load_config, set_seed
 from amt.data.dataset import ClipDataset
-from amt.data.synthetic import synthetic_clips
+from amt.data import load_splits
 from amt.features import FeatureConfig
 from amt.tokenisation import NoteTokeniser
 from amt.train.checkpoint import load_checkpoint
@@ -42,10 +42,8 @@ def main() -> None:
     set_seed(cfg["seed"])
     feature_cfg = FeatureConfig(**cfg["features"])
     tokeniser = NoteTokeniser(**{k: v for k, v in cfg["tokenisation"].items() if k != "max_tokens"})
-    syn = cfg["data"]["synthetic"]
-    clips = synthetic_clips(syn["train_performances"], syn["val_performances"],
-                            syn["test_performances"], seed=cfg["seed"],
-                            clip_seconds=cfg["data"]["clip_seconds"])
+    torch.set_num_threads(4)
+    clips = load_splits(cfg, ROOT)
     train_ds = ClipDataset(clips["train"], feature_cfg, tokeniser,
                            max_tokens=cfg["tokenisation"]["max_tokens"])
     split_ds = ClipDataset(clips[args.split], feature_cfg, tokeniser,
@@ -56,7 +54,7 @@ def main() -> None:
     metrics = evaluate_split(model, split_ds, tokeniser, cfg["data"]["clip_seconds"])
     print(json.dumps({"run_id": args.run_id, "split": args.split,
                       "checkpoint_epoch": checkpoint["epoch"],
-                      "data_source": "synthetic (pipeline validation only — NOT MAESTRO)",
+                      "data_source": cfg["data"]["source"],
                       **metrics}, indent=2))
 
 

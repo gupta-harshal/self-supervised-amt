@@ -1,0 +1,52 @@
+{
+  "arm": "baseline-10pct",
+  "ssl_initialised": false,
+  "label_fraction": 0.1,
+  "labelled_train_clips": 5,
+  "best_epoch": 24,
+  "best_val_loss": 2.360743522644043,
+  "epochs_run": 25,
+  "validation": {
+    "note_precision": 0.12463924963924962,
+    "note_recall": 0.08333333333333333,
+    "note_f1": 0.09978505291005291,
+    "note_with_offset_precision": 0.12463924963924962,
+    "note_with_offset_recall": 0.08333333333333333,
+    "note_with_offset_f1": 0.09978505291005291,
+    "frame_f1": 0.09607684981850965,
+    "n_clips": 12,
+    "n_reference_notes": 252,
+    "n_estimated_notes": 164,
+    "averaging": "macro over clips"
+  },
+  "test": {
+    "note_precision": 0.11225198412698412,
+    "note_recall": 0.07936507936507936,
+    "note_f1": 0.0929071929071929,
+    "note_with_offset_precision": 0.11225198412698412,
+    "note_with_offset_recall": 0.07936507936507936,
+    "note_with_offset_f1": 0.0929071929071929,
+    "frame_f1": 0.09040023306127531,
+    "n_clips": 12,
+    "n_reference_notes": 252,
+    "n_estimated_notes": 168,
+    "averaging": "macro over clips"
+  },
+  "seconds": 22.9,
+  "parameters": 1073275,
+  "run_id": "recovered-mel-baseline-10pct",
+  "data_source": "synthetic",
+  "config_hash": "5f8bd4cd344f2a2dae7e6e439d5091983a17990c1b8641ac08884cfbd64c4e1f",
+  "environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "numpy": "2.4.6",
+    "torch": "2.16.0+cpu",
+    "scipy": "1.17.1",
+    "pretty_midi": "0.2.11.post0",
+    "mir_eval": "0.8.2",
+    "soundfile": "0.14.0",
+    "torch_threads": 4,
+    "device": "cpu"
+  }
+}

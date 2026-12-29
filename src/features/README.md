@@ -1,8 +1,9 @@
 # features
 
-Feature extraction for the transcription pipeline. **In development** — being built alongside a ground-up study of audio signal processing for machine learning.
+Set `features.kind` to `logmel` (default) or `cqt`. Both produce 201 frames
+for four seconds at 16 kHz and a 320-sample hop. The final channel is log-RMS.
 
-Planned modules:
+Implemented components:
 
 - Amplitude envelope extraction (onset-sensitive channel)
 - STFT and spectrogram computation

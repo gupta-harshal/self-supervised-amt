@@ -1,0 +1,23 @@
+{
+  "initial_ssl_mse": 1.1064268549283345,
+  "final_ssl_mse": 0.8834740618864695,
+  "epochs": 12,
+  "unlabelled_clips": 48,
+  "seconds": 35.4,
+  "parameters": 1073275,
+  "run_id": "recovered-cqt-ssl-pretrain",
+  "data_source": "synthetic",
+  "config_hash": "5a5191ea6239cebd523076da47da5e8618ef23a7101a3e324200927c97ca0147",
+  "environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "numpy": "2.4.6",
+    "torch": "2.16.0+cpu",
+    "scipy": "1.17.1",
+    "pretty_midi": "0.2.11.post0",
+    "mir_eval": "0.8.2",
+    "soundfile": "0.14.0",
+    "torch_threads": 4,
+    "device": "cpu"
+  }
+}

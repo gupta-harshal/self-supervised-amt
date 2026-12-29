@@ -26,7 +26,7 @@ from torch.utils.data import DataLoader
 
 from amt.config import config_hash, environment_record, load_config, set_seed
 from amt.data.dataset import ClipDataset, collate, label_fraction_subset
-from amt.data.synthetic import synthetic_clips
+from amt.data import load_splits
 from amt.eval.metrics import aggregate_metrics, evaluate_notes, write_midi
 from amt.features import FeatureConfig
 from amt.models import Seq2SeqAMT
@@ -103,7 +103,7 @@ def evaluate_split(model, dataset: ClipDataset, tokeniser: NoteTokeniser,
     per_clip = []
     loader = DataLoader(dataset, batch_size=8, shuffle=False, collate_fn=collate)
     for batch in loader:
-        decoded = model.greedy_decode(batch["features"], batch["feature_mask"], max_tokens=256)
+        decoded = model.greedy_decode(batch["features"], batch["feature_mask"], max_tokens=dataset.max_tokens)
         for tokens, ref in zip(decoded, batch["notes"]):
             est = tokeniser.decode(tokens)
             per_clip.append(evaluate_notes(ref, est, clip_seconds))
@@ -113,22 +113,23 @@ def evaluate_split(model, dataset: ClipDataset, tokeniser: NoteTokeniser,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default=str(ROOT / "configs" / "smoke.yaml"))
-    parser.add_argument("--prefix", default="2026-12-25-synthetic")
+    parser.add_argument("--prefix")
+    parser.add_argument("--features", choices=["logmel", "cqt"])
     parser.add_argument("--skip-overfit", action="store_true")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
+    if args.features:
+        cfg["features"]["kind"] = args.features
     set_seed(cfg["seed"])
     torch.set_num_threads(4)
-    data_source = "synthetic (pipeline validation only — NOT MAESTRO)"
+    data_source = cfg["data"]["source"]
+    args.prefix = args.prefix or f"{data_source}-{time.strftime('%Y%m%d-%H%M%S')}"
     feature_cfg = FeatureConfig(**cfg["features"])
     tokeniser = NoteTokeniser(**{k: v for k, v in cfg["tokenisation"].items() if k != "max_tokens"})
     clip_seconds = cfg["data"]["clip_seconds"]
 
-    syn = cfg["data"]["synthetic"]
-    clips = synthetic_clips(syn["train_performances"], syn["val_performances"],
-                            syn["test_performances"], seed=cfg["seed"],
-                            clip_seconds=clip_seconds)
+    clips = load_splits(cfg, ROOT)
     train_ds_full = ClipDataset(clips["train"], feature_cfg, tokeniser,
                                 max_tokens=cfg["tokenisation"]["max_tokens"])
     normaliser = train_ds_full.normaliser
@@ -144,7 +145,7 @@ def main() -> None:
     if not args.skip_overfit:
         set_seed(cfg["seed"])
         model = build_model(cfg, tokeniser, feature_cfg.feature_dim)
-        batch = collate([train_ds_full[i] for i in range(8)])
+        batch = collate([train_ds_full[i] for i in range(min(8, len(train_ds_full)))])
         optimiser = torch.optim.AdamW(model.parameters(), lr=0.003)
         losses = []
         for _ in range(80):
@@ -159,7 +160,7 @@ def main() -> None:
         run_id = f"{args.prefix}-overfit-gate"
         ckpt = save_checkpoint(ROOT / "checkpoints" / f"{run_id}.pt", model, optimiser,
                                80, cfg, losses[-1])
-        metrics = {"gate": "one-batch overfit (8 synthetic clips, 80 steps)",
+        metrics = {"gate": "one-batch overfit (80 steps)",
                    "initial_loss": losses[0], "final_loss": losses[-1],
                    "loss_decreased": bool(losses[-1] < losses[0]),
                    "parameters": model.parameter_count()}
@@ -201,7 +202,7 @@ def main() -> None:
 
     # 3) Supervised arms ---------------------------------------------------
     for use_ssl in (False, True):
-        for fraction in (1.0, 0.25):
+        for fraction in cfg["data"].get("label_fractions", [1.0, 0.25, 0.1]):
             arm = f"{'ssl' if use_ssl else 'baseline'}-{int(fraction * 100)}pct"
             run_id = f"{args.prefix}-{arm}"
             set_seed(cfg["seed"])
@@ -242,10 +243,11 @@ def main() -> None:
             ckpt = save_checkpoint(ROOT / "checkpoints" / f"{run_id}.pt", model, optimiser,
                                    best_epoch, cfg, stopper.best,
                                    extra={"arm": arm, "label_fraction": fraction,
+                                          "normaliser": normaliser.state_dict(),
                                           "ssl_initialised": use_ssl})
             # Demo artefacts for the first test clip (local only, gitignored MIDI)
             first = collate([test_ds[0]])
-            tokens = model.greedy_decode(first["features"], first["feature_mask"], max_tokens=256)[0]
+            tokens = model.greedy_decode(first["features"], first["feature_mask"], max_tokens=test_ds.max_tokens)[0]
             write_midi(tokeniser.decode(tokens), ROOT / "checkpoints" / f"{run_id}-demo-predicted.mid")
             write_midi(test_ds[0]["notes"], ROOT / "checkpoints" / f"{run_id}-demo-reference.mid")
             metrics = {"arm": arm, "ssl_initialised": use_ssl, "label_fraction": fraction,
@@ -259,7 +261,7 @@ def main() -> None:
             summary[run_id] = metrics
             print(run_id, "test note F1:", test_metrics.get("note_f1"), flush=True)
 
-    (ROOT / "results" / "summary.json").write_text(
+    (ROOT / "results" / f"{args.prefix}-summary.json").write_text(
         json.dumps({"data_source": data_source, "runs": summary}, indent=2), encoding="utf-8")
     print("DONE", list(summary))
 

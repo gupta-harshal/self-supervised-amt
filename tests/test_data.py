@@ -30,6 +30,9 @@ def test_synthetic_splits_are_performance_disjoint():
     perfs = {split: {c.performance_id for c in clips} for split, clips in data.items()}
     assert perfs["train"].isdisjoint(perfs["validation"])
     assert perfs["train"].isdisjoint(perfs["test"])
+    all_clips = [clip for split in data.values() for clip in split]
+    assert len({tuple(c.notes) for c in all_clips}) == len(all_clips)
+    assert len({c.waveform.tobytes() for c in all_clips}) == len(all_clips)
     for clips in data.values():
         for clip in clips:
             assert clip.waveform.shape[0] == 64000

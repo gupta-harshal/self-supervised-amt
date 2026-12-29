@@ -1,0 +1,47 @@
+seed: 42
+data:
+  source: synthetic
+  clip_seconds: 4.0
+  label_fraction: 1.0
+  synthetic:
+    train_performances: 48
+    val_performances: 12
+    test_performances: 12
+features:
+  sample_rate: 16000
+  n_fft: 1024
+  hop_length: 320
+  n_mels: 128
+  f_min: 30.0
+  f_max: 8000.0
+  kind: cqt
+tokenisation:
+  pitch_min: 21
+  pitch_max: 108
+  time_bin_seconds: 0.02
+  clip_seconds: 4.0
+  velocity_bins: 16
+  max_tokens: 256
+model:
+  d_model: 128
+  n_encoder_layers: 2
+  n_decoder_layers: 2
+  n_heads: 4
+  dim_feedforward: 512
+  dropout: 0.1
+ssl:
+  mask_ratio: 0.3
+  mask_span_frames: 5
+  epochs: 12
+  batch_size: 8
+  lr: 0.001
+train:
+  epochs: 25
+  batch_size: 8
+  lr: 0.001
+  weight_decay: 0.01
+  early_stopping_patience: 8
+  label_smoothing: 0.0
+eval:
+  onset_tolerance: 0.05
+  frame_hop_seconds: 0.02
