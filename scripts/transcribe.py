@@ -15,6 +15,9 @@ from scripts.run_experiment import build_model
 @torch.inference_mode()
 def transcribe(checkpoint, audio):
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    if state.get("architecture") == "rollnet":
+        from amt.models.pianoroll import predict_roll
+        return predict_roll(state, load_audio(audio, 16000))
     cfg = state["config"]
     if "normaliser" not in state["extra"]:
         raise ValueError("Use a supervised checkpoint with saved training statistics")

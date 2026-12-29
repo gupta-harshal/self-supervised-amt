@@ -114,11 +114,22 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default=str(ROOT / "configs" / "smoke.yaml"))
     parser.add_argument("--prefix")
+    parser.add_argument("--maestro-root", type=Path, help="Use a bounded subset of local MAESTRO v3 pairs")
+    parser.add_argument("--check-data", action="store_true", help="Validate input without training")
     parser.add_argument("--features", choices=["logmel", "cqt"])
     parser.add_argument("--skip-overfit", action="store_true")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
+    if args.maestro_root:
+        from amt.data.maestro import select_local_subset
+        folder = args.maestro_root.resolve()
+        names, size = select_local_subset(folder, cfg["seed"])
+        cfg["data"] = dict(source="maestro", maestro_root=str(folder),
+                           clip_seconds=cfg["data"]["clip_seconds"], label_fractions=[1.0],
+                           selected_audio=names, selected_bytes=size, excerpt_seconds=32)
+        args.skip_overfit = True
+        print(f"Local MAESTRO: {len(names)} pairs; {size:,} bytes including CSV", flush=True)
     if args.features:
         cfg["features"]["kind"] = args.features
     set_seed(cfg["seed"])
@@ -130,6 +141,11 @@ def main() -> None:
     clip_seconds = cfg["data"]["clip_seconds"]
 
     clips = load_splits(cfg, ROOT)
+    for split, items in clips.items():
+        print(split, len({c.performance_id for c in items}), "performances,",
+              len(items), "clips,", sum(len(c.notes) for c in items), "notes", flush=True)
+    if args.check_data:
+        return
     train_ds_full = ClipDataset(clips["train"], feature_cfg, tokeniser,
                                 max_tokens=cfg["tokenisation"]["max_tokens"])
     normaliser = train_ds_full.normaliser

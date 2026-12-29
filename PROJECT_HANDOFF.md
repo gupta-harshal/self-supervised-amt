@@ -1,4 +1,35 @@
 # Self-supervised automatic music transcription
+## Updated experiment: RollNet, supervised piano-roll transcription
+
+**Presentation guidance:** Present this as a follow-up to the original self-supervised Transformer study below. The original 12.70% note F1 is the best **Transformer** result, not the best project result. The new model changes the architecture, target, input features and dataset together. This is not evidence that self-supervision caused the gain. No MAESTRO recordings were used. The current test suite passes 40 tests.
+
+| Evaluation set | Clips | Reference / predicted notes | Precision | Recall | Note F1 | Offset-aware F1 | Frame F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| New held-out sampled-piano mixtures | 120 | 2,339 / 2,684 | 78.23% | 88.20% | **82.70%** | 61.06% | 84.39% |
+| Original synthetic triads | 12 | 252 / 264 | 90.00% | 94.05% | **91.92%** | 88.87% | 93.15% |
+
+These are macro averages over clips with the original mir_eval protocol. On the same original clips the change from 12.70% to 91.92% is **+79.22 percentage points**. The old test set was already known during development. Prefer the 120-clip result for the new experiment. Neither set tests an unseen instrument, pianist, room or sustained performance.
+
+**Data provenance.** [Salamander Grand Piano V2, Alexander Holm, via Tone.js](https://github.com/Tonejs/audio/tree/master/salamander), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Downloaded 28 isolated key samples (1,879,794 bytes; C, D-sharp, F-sharp and A in octaves 1–7). Downmixed, resampled, trimmed, normalised, shifted by zero to two semitones and mixed into random polyphonic exercises. No downloaded songs. Rebuild with the 28 MP3 files named C1.mp3, Ds1.mp3, Fs1.mp3, A1.mp3 and similarly through octave 7 under data/salamander/. Training builds examples in memory; no large rendered dataset is required.
+
+**Design.** Seed 20261229 plus clip index. Train: 1,200 four-second clips (80 minutes, 24,212 notes, 25× the original training clip count), including 800 sampled-piano mixtures and 400 oscillator mixtures. Validation: 80 sampled clips. Test: 120 sampled clips. Indices 0–1199, 2000–2079 and 3000–3119 respectively. Each sampled split uses the same underlying sound bank with distinct generated arrangements. Attacks are 0.25–0.68 s apart with one to four candidate keys per attack, variable durations, levels and background noise. Some notes overlap across attacks.
+
+**Why a new model?** Pitch was the weakest Transformer attribute. RollNet predicts 84 simultaneous key probabilities at each 20 ms step instead of generating one token at a time. A 4,096-point STFT with a 2,048-sample Hann window yields magnitudes interpolated at 168 quarter-tone positions, peak-normalised and log-compressed. Two temporal width-3 convolutions with 192 channels, batch normalisation and ReLU feed a 1×1 output convolution. **224,724 parameters**. Weighted binary cross-entropy (positive weight 5), AdamW, learning rate 0.002, batch size 32, 16 epochs. Epoch 15 had the lowest validation loss (0.109995). Among thresholds 0.35–0.85 in steps of 0.10, 0.85 gave the highest validation note F1 (82.71%). The decision rule applies a three-frame median filter and retains runs of at least three active frames. MIDI range 24–107; velocity is fixed at 80, not estimated. Repeated strikes without a sufficient gap may merge. The lower offset-aware F1 suggests note endings need further work.
+
+**Demo:** the first new test clip has 17 reference notes; the exported MIDI contains 18 predictions, of which 16 match pitch and onset. This is one example, not the headline score. [Input WAV](checkpoints/rollnet-demo.wav) · [Reference MIDI](checkpoints/rollnet-reference.mid) · [Prediction](checkpoints/rollnet-predicted.mid) · [Training curves and metrics in JSON](results/rollnet/metrics.json) · [Training code](scripts/train_roll.py) · [Model](src/models/pianoroll.py).
+
+From the project root, use a new output filename. Inference requires only the checkpoint and a recording; training requires the sound bank. Retraining replaces the RollNet checkpoint and metrics.
+
+```powershell
+& .\.venv\Scripts\python.exe -m scripts.transcribe checkpoints/rollnet.pt input.wav output.mid
+# Optional retraining
+& .\.venv\Scripts\python.exe -m scripts.train_roll
+```
+
+---
+
+## Original Transformer experiment · historical results and slide notes
+
 ## Can masked audio pretraining help a Transformer transcribe polyphonic piano?
 
 **Minor project · Harshal Gupta · B.Tech, Computer Science & Engineering (Data Science & AI) · Indian Institute of Information Technology Ranchi**  

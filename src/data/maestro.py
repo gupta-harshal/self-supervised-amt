@@ -71,12 +71,16 @@ def load_midi_notes(path: str | Path) -> list[NoteEvent]:
     return sorted(notes, key=lambda n: (n.onset, n.pitch))
 
 
-def load_audio(path: str | Path, sample_rate: int = 16000) -> np.ndarray:
+def load_audio(path: str | Path, sample_rate: int = 16000, *,
+               max_seconds: int | None = None) -> np.ndarray:
     try:
         import soundfile as sf
     except ImportError as exc:  # pragma: no cover
         raise RuntimeError("soundfile is required to read MAESTRO audio files") from exc
-    wave, source_rate = sf.read(str(path), dtype="float32", always_2d=False)
+    with sf.SoundFile(str(path)) as stream:
+        source_rate = stream.samplerate
+        frames = -1 if max_seconds is None else int(max_seconds * source_rate)
+        wave = stream.read(frames, dtype="float32", always_2d=False)
     if wave.ndim == 2:
         wave = wave.mean(axis=1)
     if source_rate != sample_rate:
@@ -85,3 +89,49 @@ def load_audio(path: str | Path, sample_rate: int = 16000) -> np.ndarray:
         divisor = math.gcd(int(source_rate), int(sample_rate))
         wave = resample_poly(wave, sample_rate // divisor, source_rate // divisor).astype(np.float32)
     return np.asarray(wave, dtype=np.float32)
+
+
+def select_local_subset(root, seed=42, budget=9_000_000_000):
+    """Select complete local pairs by file size, reserving room for model outputs."""
+    import random
+
+    root = Path(root)
+    csv_path = root / "maestro-v3.0.0.csv"
+    entries = load_maestro_metadata(csv_path)
+    remaining = min(budget, 9_000_000_000) - csv_path.stat().st_size
+    limits = {"train": 40, "validation": 4, "test": 4}
+    groups = {split: [] for split in limits}
+    seen = set()
+    for entry in entries:
+        paths = (root / entry.audio_path, root / entry.midi_path)
+        if entry.split not in groups or not all(p.is_file() for p in paths):
+            continue
+        if any(p.resolve() in seen for p in paths):
+            raise ValueError("Repeated MAESTRO file in local metadata")
+        seen.update(p.resolve() for p in paths)
+        groups[entry.split].append((entry, sum(p.stat().st_size for p in paths)))
+
+    # Reserve the smallest pair from each split before filling the other slots.
+    rng = random.Random(seed)
+    chosen = []
+    for split, group in groups.items():
+        if not group:
+            raise ValueError(f"No complete local WAV/MIDI pair for {split} in {root}")
+        group.sort(key=lambda item: item[1], reverse=True)
+        entry, size = group.pop()
+        remaining -= size
+        chosen.append(entry.audio_path.as_posix())
+        rng.shuffle(group)
+    if remaining < 0:
+        raise ValueError("Cannot fit one performance per split within the dataset budget")
+    for i in range(1, max(limits.values())):
+        for split, group in groups.items():
+            if i >= limits[split]:
+                continue
+            while group:
+                entry, size = group.pop()
+                if size <= remaining:
+                    chosen.append(entry.audio_path.as_posix())
+                    remaining -= size
+                    break
+    return chosen, min(budget, 9_000_000_000) - remaining

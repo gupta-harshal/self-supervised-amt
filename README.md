@@ -1,5 +1,15 @@
 # Self-Supervised AMT
 
+**New supervised baseline:** RollNet scored 82.70% macro note F1 on 120
+held-out generated piano mixtures, not MAESTRO. See the
+[updated handoff](PROJECT_HANDOFF.md) for data attribution, results and setup.
+The samples are [Salamander Grand Piano V2 by Alexander Holm](https://github.com/Tonejs/audio/tree/master/salamander)
+([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), resampled, pitch-shifted and mixed.
+
+```powershell
+& .\.venv\Scripts\python.exe -m scripts.transcribe checkpoints/rollnet.pt input.wav output.mid
+```
+
 **Teaching machines to listen to music and write it down.**
 
 This project tests whether masked audio pretraining improves polyphonic piano transcription. Local experiments use synthetic chords. The MAESTRO loader accepts paired recordings and MIDI, but no real-performance benchmark is claimed.
@@ -130,6 +140,34 @@ prior experiments. The transcription command reads a local recording, mixes
 to mono, resamples to 16 kHz and joins predictions from four-second windows.
 Notes stop at window boundaries. Synthetic checkpoints are demonstrations,
 not accurate piano transcribers. Older checkpoints lack training statistics.
+
+### Local MAESTRO subset (10 GB storage budget)
+
+Point the following commands at a local v3 folder containing the metadata CSV
+and at least one complete WAV/MIDI pair per official split. Keep the relative
+year folders in the CSV. The full archive is not needed. No recordings are
+downloaded, copied or deleted. The cap applies to selected files, not to
+unrelated files already on disk.
+
+```powershell
+& .\.venv\Scripts\python.exe -m scripts.run_experiment --maestro-root data/maestro-v3.0.0 --check-data
+& .\.venv\Scripts\python.exe -m scripts.run_experiment --maestro-root data/maestro-v3.0.0 --prefix piano-pilot
+& .\.venv\Scripts\python.exe -m scripts.evaluate --run-id piano-pilot-baseline-100pct --split validation
+& .\.venv\Scripts\python.exe -m scripts.transcribe checkpoints/piano-pilot-baseline-100pct.pt input.wav prediction.mid
+```
+
+The subset selector counts the CSV plus both files of every selected pair
+against 9,000,000,000 bytes, leaving 1 GB for the small-model run. It takes
+the smallest pair per split, then fills remaining slots in seeded random
+order up to 40 train, 4 validation and 4 test. Only the first 32 seconds per
+performance are read to bound CPU and RAM usage (at most 384 four-second
+clips). This is a pilot, not an official benchmark. Inspect the printed note
+counts for silent excerpts. The run saves the selection in its YAML and trains
+scratch and SSL models with all selected training labels. Compare validation
+note F1 before choosing which checkpoint to use; the other checkpoint ends
+in `-ssl-100pct.pt`. Use a new prefix for subsequent runs.
+
+### Alternative larger model
 
 For a local MAESTRO pilot, place the CSV and its year folders under
 `data/maestro-v3.0.0/`, then run

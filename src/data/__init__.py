@@ -24,6 +24,15 @@ def load_splits(cfg, root):
         raise ValueError("Expected maestro or synthetic")
     folder = Path(root) / data["maestro_root"]
     entries = load_maestro_metadata(folder / "maestro-v3.0.0.csv")
+    if "selected_audio" in data:
+        selected_names = set(data["selected_audio"])
+        entries = [e for e in entries if e.audio_path.as_posix() in selected_names]
+        if len(entries) != len(selected_names) or {e.audio_path.as_posix() for e in entries} != selected_names:
+            raise ValueError("Saved MAESTRO subset no longer matches the CSV")
+        total = (folder / "maestro-v3.0.0.csv").stat().st_size
+        total += sum((folder / p).stat().st_size for e in entries for p in (e.audio_path, e.midi_path))
+        if total > 9_000_000_000 or total != data["selected_bytes"]:
+            raise ValueError("MAESTRO subset size changed or exceeds budget")
     splits = {"train": [], "validation": [], "test": []}
     seen = set()
     limit = data.get("performances_per_split")
@@ -39,7 +48,8 @@ def load_splits(cfg, root):
                 raise ValueError("Duplicate performance in MAESTRO metadata")
             seen.update((entry.audio_path, entry.midi_path))
             splits[split].extend(make_clips(
-                str(entry.audio_path), split, load_audio(folder / entry.audio_path, rate),
+                str(entry.audio_path), split, load_audio(folder / entry.audio_path, rate,
+                                                       max_seconds=data.get("excerpt_seconds")),
                 load_midi_notes(folder / entry.midi_path), seconds, rate))
     return splits
 
