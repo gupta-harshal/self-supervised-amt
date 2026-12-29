@@ -28,6 +28,92 @@ From the project root, use a new output filename. Inference requires only the ch
 
 ---
 
+### RollNet results for presentation charts
+
+Use **82.70% note F1 on 120 held-out generated mixtures** as the primary result. RollNet does not generate tokens, so the Transformer's teacher-forced token accuracy does not apply. The following values come from [the saved run](results/rollnet/metrics.json). P = precision, R = recall. Offset-aware matching requires the onset, pitch **and** end time to agree. All scores are macro averages over clips.
+
+| Metric | Validation mixtures | Test mixtures | Original triads |
+|---|---:|---:|---:|
+| Clips | 80 | 120 | 12 |
+| Reference notes | 1686 | 2339 | 252 |
+| Predicted notes | 1916 | 2684 | 264 |
+| Note P | 78.2812% | 78.2298% | 89.9961% |
+| Note R | 88.1987% | 88.2042% | 94.0476% |
+| Note F1 | 82.7114% | 82.6954% | 91.9177% |
+| Offset-aware P | 56.6720% | 57.9148% | 87.0536% |
+| Offset-aware R | 63.6874% | 64.9128% | 90.8730% |
+| Offset-aware F1 | 59.8091% | 61.0576% | 88.8667% |
+| Frame F1 | 83.4625% | 84.3884% | 93.1469% |
+
+**Error analysis.** On the 120 test clips the model predicted 345 more events than the reference count. That is the net excess, not the number of false positives. Recall exceeded precision by 9.97 percentage points. Requiring correct offsets reduced F1 by 21.64 points, making note endings a priority for improvement. Do not derive total matched notes by multiplying macro recall by 2,339: these clips contain unequal numbers of notes.
+
+**Single-clip MIDI check.** Reading back the exported demo gave 16 matches, 2 false positives and 1 missed note. Precision was 88.89%, recall 94.12%, note F1 91.43%, offset-aware F1 80.00%, and frame F1 93.31%. These figures describe the first example only.
+
+### Learning curves and checkpoint selection
+
+Plot the two loss columns against epoch on the same axes. These are weighted binary cross-entropy losses, not percentages. Epochs are numbered from 1 here. Training loss kept falling at epoch 16, but validation loss rose slightly, so the model retains epoch 15.
+
+```csv
+epoch,train_loss,validation_loss
+1,0.34313193321228025,0.2436627298593521
+2,0.18759145259857177,0.18877579271793365
+3,0.14392683962980907,0.16311000287532806
+4,0.11850608239571253,0.14607280492782593
+5,0.1020895950992902,0.13947837054729462
+6,0.09007319410641988,0.1324622631072998
+7,0.08123474737008413,0.12523438036441803
+8,0.07382303923368454,0.12426029145717621
+9,0.06911617765824,0.12039763480424881
+10,0.064303710659345,0.11763165146112442
+11,0.0603886549671491,0.11245254427194595
+12,0.05798325106501579,0.11635147035121918
+13,0.05488275642196337,0.11324834078550339
+14,0.0522877936065197,0.1128334254026413
+15,0.05016539722681045,0.10999462008476257
+16,0.04733624135454496,0.11050083488225937
+```
+
+With the weights fixed, the decision threshold was selected using validation note F1 only. Plot the following as a separate curve. The best tested value was at the upper edge of the search; values above 0.85 were not tested.
+
+| Decision threshold | Validation note F1 |
+|---:|---:|
+| 0.35 | 59.2902% |
+| 0.45 | 66.5576% |
+| 0.55 | 72.6249% |
+| 0.65 | 76.8720% |
+| 0.75 | 80.5789% |
+| 0.85 | 82.7114% |
+
+### RollNet architecture and training objective
+
+A four-second clip at 16 kHz produces 64,000 samples. The front end keeps 200 frames at a 320-sample hop. It interpolates adjacent FFT magnitudes at frequencies corresponding to MIDI 24, 24.5, …, 107.5 and applies ln(1 + 100 × magnitude / max(peak, 0.000001)). The model transposes the resulting tensor into channels-first order. B denotes batch size.
+
+| Layer | Output shape | Trainable parameters |
+|---|---|---:|
+| Quarter-tone spectrum, transposed | B × 168 × 200 | 0 |
+| Conv1d, 168 → 192, kernel 3, padding 1 | B × 192 × 200 | 96,960 |
+| BatchNorm1d + ReLU | B × 192 × 200 | 384 |
+| Conv1d, 192 → 192, kernel 3, padding 1 | B × 192 × 200 | 110,784 |
+| BatchNorm1d + ReLU | B × 192 × 200 | 384 |
+| Conv1d, 192 → 84, kernel 1 | B × 84 × 200 | 16,212 |
+| Transpose and inference sigmoid | B × 200 × 84 | 0 |
+| **Total** | **16,800 key–time scores per clip** | **224,724** |
+
+A convolution contributes output channels × (input channels × kernel width + 1). Batch normalisation learns one scale and bias per channel. Running statistics are buffers. RollNet has about 79.1% fewer parameters than the 1,073,275-parameter Transformer; this is not a measured speedup.
+
+Each target is 1 while a key is active and 0 otherwise. Start and end times are rounded to the nearest frame, with the end excluded. For target y and sigmoid score p, the loss per cell is **−5y ln(p) − (1−y) ln(1−p)**. The positive weight gives active keys more influence than silent cells. Independent sigmoids allow several pitches at once; a single softmax over keys would force competition between them.
+
+For longer inputs, the inference code reads four-second blocks with up to 200 ms of context on each side, joins the central scores, then decodes once. Three consecutive active frames after filtering represent at least 60 ms on the frame grid. This suppresses short spikes but can remove short attacks. Completely silent input returns no events.
+
+**Checkpoint verification:** the local RollNet checkpoint measured 907,379 bytes. SHA-256: `8753ada8f01acb60b0e7768cb8c60f830d373dcac89f37a9cd3ebf2da17af7a3`. It is separate from the 15 historical Transformer checkpoints below.
+
+### How to adapt the original slide plan
+
+1. After the Transformer error analysis, introduce RollNet as a supervised comparison motivated by poor pitch recognition. Show the spectrum → temporal convolutions → independent key scores → MIDI diagram.
+2. Show the training curves and selection of epoch 15. Keep the threshold sweep as a backup slide.
+3. Compare 12.70% and 91.92% only on the original triads. Present 82.70% on the larger test set separately, alongside 61.06% offset-aware F1. Do not attribute the difference solely to training-set size or architecture.
+4. Close with the exported demo and the need for an unseen-piano evaluation. The original SSL finding remains unchanged: pretraining helped in one of six matched Transformer comparisons.
+
 ## Original Transformer experiment · historical results and slide notes
 
 ## Can masked audio pretraining help a Transformer transcribe polyphonic piano?
